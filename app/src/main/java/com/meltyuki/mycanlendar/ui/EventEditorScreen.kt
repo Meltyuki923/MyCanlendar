@@ -140,7 +140,7 @@ fun EventEditorScreen(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
             dismissOnClickOutside = false,
             decorFitsSystemWindows = false,
         ),

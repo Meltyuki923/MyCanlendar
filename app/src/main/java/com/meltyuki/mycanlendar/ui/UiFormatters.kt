@@ -15,12 +15,15 @@ import java.util.Locale
 private val todayHeadingFormatter = DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.SIMPLIFIED_CHINESE)
 private val monthDayFormatter = DateTimeFormatter.ofPattern("M月d日", Locale.SIMPLIFIED_CHINESE)
 private val fieldDateFormatter = DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.SIMPLIFIED_CHINESE)
+private val weekdayFormatter = DateTimeFormatter.ofPattern("EEEE", Locale.SIMPLIFIED_CHINESE)
 
 fun formatTodayHeading(date: LocalDate): String = date.format(todayHeadingFormatter)
 
 fun formatMonthDay(date: LocalDate): String = date.format(monthDayFormatter)
 
 fun formatFieldDate(date: LocalDate): String = date.format(fieldDateFormatter)
+
+fun formatWeekday(date: LocalDate): String = date.format(weekdayFormatter)
 
 fun formatPickerDate(date: LocalDate): String = "${date.year}年${date.monthValue}月${date.dayOfMonth}日"
 

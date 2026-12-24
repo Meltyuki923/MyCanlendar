@@ -36,6 +36,19 @@ fun newEventDraft(baseDate: LocalDate, now: ZonedDateTime): EventDraft {
 }
 
 /**
+ * Detailed new-todo defaults: keep the timed next-full-hour start, but start
+ * with an empty reminder list. Reminders are added explicitly by the user.
+ */
+fun newDetailedTodoDraft(
+    baseDate: LocalDate,
+    now: ZonedDateTime,
+    title: String = "",
+): EventDraft = newEventDraft(baseDate = baseDate, now = now).copy(
+    title = title.trim(),
+    reminders = emptyList(),
+)
+
+/**
  * The shortest new-todo path: a title and one date, stored as a single-day
  * all-day schedule with no reminder.
  */

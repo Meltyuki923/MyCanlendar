@@ -8,6 +8,7 @@
     <string name="todo_title_label">填写标题</string>
     <string name="todo_title_placeholder">例如：买牛奶</string>
     <string name="todo_details_button">详细</string>
+    <string name="todo_details_collapse">收起</string>
     <string name="back_to_today">回到今天</string>
     <string name="events_count">%1$d 条安排</string>
 

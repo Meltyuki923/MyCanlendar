@@ -7,6 +7,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +79,23 @@ class EventDraftTest {
         assertTrue(entity.isAllDay)
         assertEquals(null, entity.startAt)
         assertEquals(null, entity.endAt)
+    }
+
+    @Test
+    fun detailedTodoDraftKeepsTimedDefaultsButStartsWithNoReminder() {
+        val now = ZonedDateTime.of(2026, 12, 24, 10, 15, 0, 0, zone)
+        val date = LocalDate.of(2026, 12, 25)
+
+        val result = newDetailedTodoDraft(baseDate = date, now = now, title = "  读书  ")
+
+        assertEquals("读书", result.title)
+        assertFalse(result.isAllDay)
+        assertEquals(date, result.startDate)
+        assertEquals(LocalTime.of(11, 0), result.startTime)
+        assertEquals(date, result.endDate)
+        assertEquals(LocalTime.of(12, 0), result.endTime)
+        assertTrue(result.reminders.isEmpty())
+        assertEquals(null, result.validationError())
     }
 
     @Test

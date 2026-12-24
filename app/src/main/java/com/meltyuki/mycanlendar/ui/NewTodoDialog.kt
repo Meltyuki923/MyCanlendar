@@ -58,7 +58,7 @@ import com.meltyuki.mycanlendar.R
 import com.meltyuki.mycanlendar.domain.EventDraft
 import com.meltyuki.mycanlendar.domain.RecurrenceType
 import com.meltyuki.mycanlendar.domain.ReminderDraft
-import com.meltyuki.mycanlendar.domain.newEventDraft
+import com.meltyuki.mycanlendar.domain.newDetailedTodoDraft
 import com.meltyuki.mycanlendar.domain.newSimpleTodoDraft
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -89,6 +89,7 @@ internal fun NewTodoDialog(
 
     var title by remember { mutableStateOf("") }
     var details by remember { mutableStateOf<EventDraft?>(null) }
+    var detailsExpanded by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var datePickerField by remember { mutableStateOf<DateField?>(null) }
@@ -125,10 +126,10 @@ internal fun NewTodoDialog(
         val remindersMatch = draft.reminders.all { reminder ->
             if (newValue) reminder is ReminderDraft.AllDay else reminder is ReminderDraft.Timed
         }
-        val normalizedReminders = if (remindersMatch) {
-            draft.reminders
-        } else {
-            listOf(ReminderDraft.defaultFor(newValue))
+        val normalizedReminders = when {
+            remindersMatch -> draft.reminders
+            draft.reminders.isEmpty() -> emptyList()
+            else -> listOf(ReminderDraft.defaultFor(newValue))
         }
         val next = ensureEndAfterStart(
             draft.copy(isAllDay = newValue, reminders = normalizedReminders),
@@ -187,11 +188,45 @@ internal fun NewTodoDialog(
             ) {
                 Column(modifier = Modifier.padding(vertical = 20.dp)) {
                     Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                        Text(
-                            text = stringResource(R.string.new_todo_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.new_todo_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    if (detailsExpanded) {
+                                        detailsExpanded = false
+                                    } else {
+                                        if (details == null) {
+                                            details = newDetailedTodoDraft(
+                                                baseDate = date,
+                                                now = now,
+                                                title = title,
+                                            )
+                                        }
+                                        detailsExpanded = true
+                                    }
+                                },
+                                enabled = !isSaving,
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (detailsExpanded) {
+                                            R.string.todo_details_collapse
+                                        } else {
+                                            R.string.todo_details_button
+                                        },
+                                    ),
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = formatFieldDate(date),
@@ -216,7 +251,7 @@ internal fun NewTodoDialog(
                         )
                     }
 
-                    val detailed = details
+                    val detailed = details.takeIf { detailsExpanded }
                     if (detailed != null) {
                         Spacer(Modifier.height(12.dp))
                         HorizontalDivider()
@@ -424,18 +459,6 @@ internal fun NewTodoDialog(
                                 enabled = !isSaving,
                             ) {
                                 Text(stringResource(R.string.cancel))
-                            }
-                            if (details == null) {
-                                TextButton(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        details = newEventDraft(baseDate = date, now = now)
-                                            .copy(title = title.trim())
-                                    },
-                                    enabled = !isSaving,
-                                ) {
-                                    Text(stringResource(R.string.todo_details_button))
-                                }
                             }
                             Spacer(Modifier.width(4.dp))
                             Button(
