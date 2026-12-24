@@ -23,7 +23,7 @@
 
 ## 当前状态
 
-版本 `0.1.0`，第一版 MVP 已实现，并已在 Android 16 模拟器上完成一轮功能验证。
+版本 `0.1.0`，第一版 MVP 已实现，已在 Android 16 模拟器上完成一轮功能验证；用户随后确认已在 Android 16 真机上成功运行。
 
 第一版**不包含**：农历和节假日、系统日历同步、云同步、手动导入导出、搜索、桌面小组件、通知里的“稍后提醒”。
 
@@ -113,7 +113,7 @@ docs/decisions-mycanlendar.md   需求与设计决策记录
 - `.\gradlew.bat assembleDebug`：生成调试 APK
 - Android 16（API 36）Pixel 7 模拟器：已安装并验证新建/编辑/删除、重复日程的“仅此次 / 整个系列”、全天多日日程、多个提醒、权限引导、定时通知、强制停止后的数据持久化，以及重启后的提醒恢复
 
-尚未在物理 Android 16 手机上安装验证；也尚未实际演练系统自动备份的换机恢复和 WorkManager 的 24 小时周期任务。调试 APK 使用 Android 调试签名，正式长期使用前应配置自己的 release 签名密钥。
+已在 Android 16 物理手机上成功运行（2026-12-24 用户确认）。尚未在真机上逐项复验全部流程，也尚未实际演练系统自动备份的换机恢复和 WorkManager 的 24 小时周期任务。调试 APK 使用 Android 调试签名，正式长期使用前应配置自己的 release 签名密钥。
 
 完整需求与首轮验证见 [docs/decisions-mycanlendar.md](docs/decisions-mycanlendar.md)；最近一次复验的命令、结果和截图见 [docs/verification/2026-12-24.md](docs/verification/2026-12-24.md)。
 
