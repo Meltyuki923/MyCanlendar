@@ -3,10 +3,11 @@
     <string name="app_name">MyCanlendar</string>
 
     <string name="day_empty_title">这一天还没有安排</string>
-    <string name="day_empty_message">在上面的输入框里输入标题，快速记一条</string>
-    <string name="quick_add_placeholder">记下%1$s的待办…</string>
-    <string name="quick_add_save">保存</string>
-    <string name="quick_add_details">详细设置</string>
+    <string name="day_empty_message">双击月历上的日期，设置一条当天待办</string>
+    <string name="new_todo_title">设置待办</string>
+    <string name="todo_title_label">填写标题</string>
+    <string name="todo_title_placeholder">例如：买牛奶</string>
+    <string name="todo_details_button">详细</string>
     <string name="back_to_today">回到今天</string>
     <string name="events_count">%1$d 条安排</string>
 
@@ -54,6 +55,8 @@
     <string name="delete_series_confirm_message">所有重复日期以及之前单独修改过的日程都会被删除，无法撤销。</string>
     <string name="delete_event_confirm_title">删除这条日程？</string>
     <string name="delete_event_confirm_message">删除后无法撤销。</string>
+    <string name="delete_recurring_title">删除这条重复待办？</string>
+    <string name="delete_recurring_message">请选择只删除这一次，还是删除整个重复系列。</string>
     <string name="confirm_delete">确认删除</string>
 
     <string name="scope_dialog_title">这是重复日程</string>

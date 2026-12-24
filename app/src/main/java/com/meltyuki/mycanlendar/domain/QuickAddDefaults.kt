@@ -2,6 +2,7 @@ package com.meltyuki.mycanlendar.domain
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
@@ -33,3 +34,17 @@ fun newEventDraft(baseDate: LocalDate, now: ZonedDateTime): EventDraft {
         reminders = listOf(ReminderDraft.Timed(ReminderDraft.DEFAULT_TIMED_MINUTES_BEFORE)),
     )
 }
+
+/**
+ * The shortest new-todo path: a title and one date, stored as a single-day
+ * all-day schedule with no reminder.
+ */
+fun newSimpleTodoDraft(date: LocalDate, title: String): EventDraft = EventDraft(
+    title = title.trim(),
+    isAllDay = true,
+    startDate = date,
+    startTime = LocalTime.of(9, 0),
+    endDate = date,
+    endTime = LocalTime.of(10, 0),
+    reminders = emptyList(),
+)

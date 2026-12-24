@@ -86,9 +86,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class DateField { START, END, RECURRENCE_UNTIL }
+internal enum class DateField { START, END, RECURRENCE_UNTIL }
 
-private enum class TimeField { START, END }
+internal enum class TimeField { START, END }
 
 private val ReminderListSaver = listSaver<List<ReminderDraft>, String>(
     save = { list -> list.map(::encodeReminder) },
@@ -114,7 +114,7 @@ private fun decodeReminder(value: String): ReminderDraft? {
     }
 }
 
-private fun DraftError.messageRes(): Int = when (this) {
+internal fun DraftError.messageRes(): Int = when (this) {
     DraftError.EMPTY_TITLE -> R.string.error_title_required
     DraftError.INVALID_END_TIME -> R.string.error_end_before_start
     DraftError.INVALID_END_DATE -> R.string.error_end_date_before_start
@@ -690,7 +690,7 @@ private fun EventEditorContent(
 }
 
 @Composable
-private fun RecurrenceType.label(): String = when (this) {
+internal fun RecurrenceType.label(): String = when (this) {
     RecurrenceType.NONE -> stringResource(R.string.repeat_none)
     RecurrenceType.DAILY -> stringResource(R.string.repeat_daily)
     RecurrenceType.WEEKLY -> stringResource(R.string.repeat_weekly)
@@ -699,10 +699,10 @@ private fun RecurrenceType.label(): String = when (this) {
 }
 
 @Composable
-private fun recurrenceOptionLabel(type: RecurrenceType): String = type.label()
+internal fun recurrenceOptionLabel(type: RecurrenceType): String = type.label()
 
 @Composable
-private fun PickerField(
+internal fun PickerField(
     label: String,
     value: String,
     onClick: () -> Unit,
@@ -739,7 +739,7 @@ private fun PickerField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DatePickerModal(
+internal fun DatePickerModal(
     initialDate: LocalDate,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit,
@@ -773,7 +773,7 @@ private fun DatePickerModal(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimePickerModal(
+internal fun TimePickerModal(
     initialMinuteOfDay: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
@@ -820,7 +820,7 @@ private fun TimePickerModal(
 }
 
 @Composable
-private fun AddReminderDialog(
+internal fun AddReminderDialog(
     isAllDay: Boolean,
     existing: Set<ReminderDraft>,
     onDismiss: () -> Unit,

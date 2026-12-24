@@ -2,9 +2,14 @@ package com.meltyuki.mycanlendar.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -24,13 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meltyuki.mycanlendar.R
 import com.meltyuki.mycanlendar.domain.EditScope
 import com.meltyuki.mycanlendar.domain.EventDraft
 import com.meltyuki.mycanlendar.domain.Occurrence
 import com.meltyuki.mycanlendar.domain.RecurrenceType
-import com.meltyuki.mycanlendar.domain.newEventDraft
 import com.meltyuki.mycanlendar.domain.recurrence
 import com.meltyuki.mycanlendar.domain.toDraft
 import java.time.LocalDate
@@ -38,18 +44,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private sealed interface EditorTarget {
-    val initialDraft: EventDraft
+private data class EditTarget(
+    val masterId: Long,
+    val occurrenceDate: LocalDate?,
+    val scope: EditScope,
+    val initialDraft: EventDraft,
+)
 
-    data class New(override val initialDraft: EventDraft) : EditorTarget
-
-    data class Edit(
-        val masterId: Long,
-        val occurrenceDate: LocalDate?,
-        val scope: EditScope,
-        override val initialDraft: EventDraft,
-    ) : EditorTarget
-}
+private data class PendingDelete(
+    val occurrence: Occurrence,
+    val recurring: Boolean,
+)
 
 @Composable
 fun MyCanlendarApp(viewModel: CalendarViewModel) {
@@ -61,8 +66,11 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     var selectedDateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
-    var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
+    var editTarget by remember { mutableStateOf<EditTarget?>(null) }
     var pendingRecurringEdit by remember { mutableStateOf<Occurrence?>(null) }
+    var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
+    var newTodoDate by remember { mutableStateOf<LocalDate?>(null) }
     val selectedDate = LocalDate.ofEpochDay(selectedDateEpochDay)
 
     LaunchedEffect(Unit) {
@@ -76,15 +84,35 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
         appScope.launch { snackbarHostState.showSnackbar(resources.getString(messageRes)) }
     }
 
-    fun openNewEvent(baseDate: LocalDate, initialTitle: String = "") {
-        editorTarget = EditorTarget.New(
-            newEventDraft(baseDate = baseDate, now = viewModel.now()).copy(title = initialTitle),
+    fun runDelete(action: suspend () -> Unit) {
+        if (isDeleting) return
+        isDeleting = true
+        pendingDelete = null
+        appScope.launch {
+            try {
+                action()
+                showMessage(R.string.deleted)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showMessage(R.string.error_delete_failed)
+            } finally {
+                isDeleting = false
+            }
+        }
+    }
+
+    fun requestDelete(occurrence: Occurrence) {
+        if (isDeleting) return
+        pendingDelete = PendingDelete(
+            occurrence = occurrence,
+            recurring = occurrence.event.recurrence() != RecurrenceType.NONE,
         )
     }
 
-    fun openOccurrence(occurrence: Occurrence, scope: EditScope) {
+    fun openOccurrenceForEdit(occurrence: Occurrence, scope: EditScope) {
         val master = data.events.firstOrNull { it.event.id == occurrence.event.id } ?: return
-        editorTarget = EditorTarget.Edit(
+        editTarget = EditTarget(
             masterId = master.event.id,
             occurrenceDate = if (scope == EditScope.THIS_OCCURRENCE) occurrence.occurrenceDate else null,
             scope = scope,
@@ -101,7 +129,7 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
         if (master.event.recurrence() != RecurrenceType.NONE) {
             pendingRecurringEdit = occurrence
         } else {
-            openOccurrence(occurrence, EditScope.ENTIRE_SERIES)
+            openOccurrenceForEdit(occurrence, EditScope.ENTIRE_SERIES)
         }
     }
 
@@ -118,81 +146,64 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
                     zone = zone,
                     onSelectDate = { selectedDateEpochDay = it.toEpochDay() },
                     onOccurrenceClick = ::handleOccurrenceClick,
-                    onQuickAdd = { title ->
-                        val draft = newEventDraft(baseDate = selectedDate, now = viewModel.now())
-                            .copy(title = title)
-                        try {
-                            viewModel.createEvent(draft)
-                            showMessage(R.string.saved)
-                            true
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            showMessage(R.string.error_save_failed)
-                            false
-                        }
-                    },
-                    onOpenNewDetails = { title ->
-                        openNewEvent(baseDate = selectedDate, initialTitle = title)
+                    onDeleteRequest = ::requestDelete,
+                    onNewTodoForDate = { date -> newTodoDate = date },
+                )
+            }
+        }
+
+        newTodoDate?.let { date ->
+            key(date) {
+                NewTodoDialog(
+                    date = date,
+                    now = viewModel.now(),
+                    onDismiss = { newTodoDate = null },
+                    onSave = { draft ->
+                        viewModel.createEvent(draft)
+                        newTodoDate = null
+                        showMessage(R.string.saved)
                     },
                 )
             }
         }
 
-        val currentTarget = editorTarget
-        if (currentTarget != null) {
-            val masterData = if (currentTarget is EditorTarget.Edit) {
-                data.events.firstOrNull { it.event.id == currentTarget.masterId }
-            } else {
-                null
-            }
+        editTarget?.let { target ->
+            val masterData = data.events.firstOrNull { it.event.id == target.masterId }
             val masterRecurring = masterData?.event?.recurrence()?.let { it != RecurrenceType.NONE } == true
-            val isThisOccurrence = currentTarget is EditorTarget.Edit &&
-                currentTarget.scope == EditScope.THIS_OCCURRENCE
+            val isThisOccurrence = target.scope == EditScope.THIS_OCCURRENCE
 
             val titleRes = when {
-                currentTarget is EditorTarget.New -> R.string.editor_new
                 isThisOccurrence -> R.string.editor_edit_occurrence
                 masterRecurring -> R.string.editor_edit_series
                 else -> R.string.editor_edit
             }
-            val saveAction: suspend (EventDraft) -> Unit = when (currentTarget) {
-                is EditorTarget.New -> { draft -> viewModel.createEvent(draft) }
-                is EditorTarget.Edit -> {
-                    if (isThisOccurrence) {
-                        { draft ->
-                            viewModel.editOccurrence(
-                                masterId = currentTarget.masterId,
-                                occurrenceDate = requireNotNull(currentTarget.occurrenceDate),
-                                draft = draft,
-                            )
-                        }
-                    } else {
-                        { draft -> viewModel.updateSeries(draft) }
+            val saveAction: suspend (EventDraft) -> Unit = if (isThisOccurrence) {
+                { draft ->
+                    viewModel.editOccurrence(
+                        masterId = target.masterId,
+                        occurrenceDate = requireNotNull(target.occurrenceDate),
+                        draft = draft,
+                    )
+                }
+            } else {
+                { draft -> viewModel.updateSeries(draft) }
+            }
+            val deleteAction: (suspend () -> Unit) = when {
+                isThisOccurrence -> {
+                    {
+                        viewModel.deleteOccurrence(
+                            masterId = target.masterId,
+                            occurrenceDate = requireNotNull(target.occurrenceDate),
+                        )
                     }
                 }
-            }
-            val deleteAction: (suspend () -> Unit)? = when (currentTarget) {
-                is EditorTarget.New -> null
-                is EditorTarget.Edit -> {
-                    when {
-                        isThisOccurrence -> {
-                            {
-                                viewModel.deleteOccurrence(
-                                    masterId = currentTarget.masterId,
-                                    occurrenceDate = requireNotNull(currentTarget.occurrenceDate),
-                                )
-                            }
-                        }
 
-                        masterRecurring -> {
-                            { viewModel.deleteSeries(currentTarget.masterId) }
-                        }
+                masterRecurring -> {
+                    { viewModel.deleteSeries(target.masterId) }
+                }
 
-                        else -> {
-                            { viewModel.deleteEvent(currentTarget.masterId) }
-                        }
-                    }
+                else -> {
+                    { viewModel.deleteEvent(target.masterId) }
                 }
             }
             val deleteTitleRes = when {
@@ -206,7 +217,6 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
                 else -> R.string.delete_event_confirm_message
             }
 
-            val target = currentTarget
             key(target) {
                 EventEditorScreen(
                     initialDraft = target.initialDraft,
@@ -214,12 +224,12 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
                     deleteConfirmTitleRes = deleteTitleRes,
                     deleteConfirmMessageRes = deleteMessageRes,
                     allowRecurrence = !isThisOccurrence,
-                    autoFocusTitle = target is EditorTarget.New,
-                    onDismiss = { editorTarget = null },
+                    autoFocusTitle = false,
+                    onDismiss = { editTarget = null },
                     onSave = saveAction,
                     onDelete = deleteAction,
                     onFinished = { messageRes ->
-                        editorTarget = null
+                        editTarget = null
                         showMessage(messageRes)
                     },
                 )
@@ -235,7 +245,7 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
                     TextButton(
                         onClick = {
                             pendingRecurringEdit = null
-                            openOccurrence(occurrence, EditScope.THIS_OCCURRENCE)
+                            openOccurrenceForEdit(occurrence, EditScope.THIS_OCCURRENCE)
                         },
                     ) {
                         Text(stringResource(R.string.scope_this))
@@ -245,13 +255,93 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
                     TextButton(
                         onClick = {
                             pendingRecurringEdit = null
-                            openOccurrence(occurrence, EditScope.ENTIRE_SERIES)
+                            openOccurrenceForEdit(occurrence, EditScope.ENTIRE_SERIES)
                         },
                     ) {
                         Text(stringResource(R.string.scope_series))
                     }
                 },
             )
+        }
+
+        pendingDelete?.let { pending ->
+            if (pending.recurring) {
+                AlertDialog(
+                    onDismissRequest = { if (!isDeleting) pendingDelete = null },
+                    title = { Text(stringResource(R.string.delete_recurring_title)) },
+                    text = {
+                        Column {
+                            Text(stringResource(R.string.delete_recurring_message))
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(
+                                onClick = {
+                                    runDelete {
+                                        viewModel.deleteOccurrence(
+                                            masterId = pending.occurrence.event.id,
+                                            occurrenceDate = pending.occurrence.occurrenceDate,
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.scope_this),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Start,
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    runDelete {
+                                        viewModel.deleteSeries(pending.occurrence.event.id)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.scope_series),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Start,
+                                )
+                            }
+                            TextButton(
+                                onClick = { pendingDelete = null },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.cancel),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Start,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {},
+                )
+            } else {
+                AlertDialog(
+                    onDismissRequest = { if (!isDeleting) pendingDelete = null },
+                    title = { Text(stringResource(R.string.delete_event_confirm_title)) },
+                    text = { Text(stringResource(R.string.delete_event_confirm_message)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                runDelete { viewModel.deleteEvent(pending.occurrence.event.id) }
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ),
+                        ) {
+                            Text(stringResource(R.string.confirm_delete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingDelete = null }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
         }
     }
 }

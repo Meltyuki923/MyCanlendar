@@ -63,6 +63,24 @@ class EventDraftTest {
     }
 
     @Test
+    fun simpleTodoDraftIsSingleDayAllDayWithoutReminder() {
+        val date = LocalDate.of(2026, 12, 25)
+
+        val result = newSimpleTodoDraft(date = date, title = "  买牛奶  ")
+
+        assertEquals("买牛奶", result.title)
+        assertTrue(result.isAllDay)
+        assertEquals(date, result.startDate)
+        assertEquals(date, result.endDate)
+        assertTrue(result.reminders.isEmpty())
+        assertEquals(null, result.validationError())
+        val entity = result.toEventEntity(zone)
+        assertTrue(entity.isAllDay)
+        assertEquals(null, entity.startAt)
+        assertEquals(null, entity.endAt)
+    }
+
+    @Test
     fun validationRejectsEmptyTitleAndInvalidTimes() {
         assertEquals(DraftError.EMPTY_TITLE, draft(title = "   ").validationError())
         assertEquals(
