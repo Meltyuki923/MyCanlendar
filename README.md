@@ -115,7 +115,7 @@ docs/decisions-mycanlendar.md   需求与设计决策记录
 
 尚未在物理 Android 16 手机上安装验证；也尚未实际演练系统自动备份的换机恢复和 WorkManager 的 24 小时周期任务。调试 APK 使用 Android 调试签名，正式长期使用前应配置自己的 release 签名密钥。
 
-具体验证结果和遗留项见 [docs/decisions-mycanlendar.md](docs/decisions-mycanlendar.md)。
+完整需求与首轮验证见 [docs/decisions-mycanlendar.md](docs/decisions-mycanlendar.md)；最近一次复验的命令、结果和截图见 [docs/verification/2026-12-24.md](docs/verification/2026-12-24.md)。
 
 ## 许可证
 
