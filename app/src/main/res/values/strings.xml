@@ -2,14 +2,11 @@
 <resources>
     <string name="app_name">MyCanlendar</string>
 
-    <string name="nav_today">今天</string>
-    <string name="nav_calendar">日历</string>
-    <string name="today_empty_title">今天还没有安排</string>
-    <string name="today_empty_message">点下面的按钮，快速记一条</string>
     <string name="day_empty_title">这一天还没有安排</string>
-    <string name="day_empty_message">点＋记一条日程</string>
-    <string name="add_event">记一条日程</string>
-    <string name="today_label">今天</string>
+    <string name="day_empty_message">在上面的输入框里输入标题，快速记一条</string>
+    <string name="quick_add_placeholder">记下%1$s的待办…</string>
+    <string name="quick_add_save">保存</string>
+    <string name="quick_add_details">详细设置</string>
     <string name="back_to_today">回到今天</string>
     <string name="events_count">%1$d 条安排</string>
 

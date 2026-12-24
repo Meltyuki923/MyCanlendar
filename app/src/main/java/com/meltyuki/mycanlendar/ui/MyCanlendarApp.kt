@@ -4,16 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +34,7 @@ import com.meltyuki.mycanlendar.domain.newEventDraft
 import com.meltyuki.mycanlendar.domain.recurrence
 import com.meltyuki.mycanlendar.domain.toDraft
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -60,11 +51,6 @@ private sealed interface EditorTarget {
     ) : EditorTarget
 }
 
-private data class BottomTab(
-    @param:StringRes val labelRes: Int,
-    val icon: ImageVector,
-)
-
 @Composable
 fun MyCanlendarApp(viewModel: CalendarViewModel) {
     val data by viewModel.calendarData.collectAsStateWithLifecycle()
@@ -74,7 +60,6 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
     val appScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedDateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
     var pendingRecurringEdit by remember { mutableStateOf<Occurrence?>(null) }
@@ -89,6 +74,12 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
 
     fun showMessage(@StringRes messageRes: Int) {
         appScope.launch { snackbarHostState.showSnackbar(resources.getString(messageRes)) }
+    }
+
+    fun openNewEvent(baseDate: LocalDate, initialTitle: String = "") {
+        editorTarget = EditorTarget.New(
+            newEventDraft(baseDate = baseDate, now = viewModel.now()).copy(title = initialTitle),
+        )
     }
 
     fun openOccurrence(occurrence: Occurrence, scope: EditScope) {
@@ -118,63 +109,33 @@ fun MyCanlendarApp(viewModel: CalendarViewModel) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    val tabs = listOf(
-                        BottomTab(R.string.nav_today, Icons.AutoMirrored.Filled.List),
-                        BottomTab(R.string.nav_calendar, Icons.Filled.DateRange),
-                    )
-                    tabs.forEachIndexed { index, tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(tab.labelRes)) },
-                        )
-                    }
-                }
-            },
-            floatingActionButton = {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        val baseDate = if (selectedTab == 0) today else selectedDate
-                        editorTarget = EditorTarget.New(
-                            newEventDraft(baseDate = baseDate, now = viewModel.now()),
-                        )
-                    },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                        )
-                    },
-                    text = { Text(stringResource(R.string.add_event)) },
-                )
-            },
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                when (selectedTab) {
-                    0 -> TodayScreen(
-                        data = data,
-                        today = today,
-                        zone = zone,
-                        onOccurrenceClick = ::handleOccurrenceClick,
-                    )
-
-                    else -> MonthScreen(
-                        data = data,
-                        today = today,
-                        selectedDate = selectedDate,
-                        zone = zone,
-                        onSelectDate = { selectedDateEpochDay = it.toEpochDay() },
-                        onOccurrenceClick = ::handleOccurrenceClick,
-                    )
-                }
+                CalendarHomeScreen(
+                    data = data,
+                    today = today,
+                    selectedDate = selectedDate,
+                    zone = zone,
+                    onSelectDate = { selectedDateEpochDay = it.toEpochDay() },
+                    onOccurrenceClick = ::handleOccurrenceClick,
+                    onQuickAdd = { title ->
+                        val draft = newEventDraft(baseDate = selectedDate, now = viewModel.now())
+                            .copy(title = title)
+                        try {
+                            viewModel.createEvent(draft)
+                            showMessage(R.string.saved)
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            showMessage(R.string.error_save_failed)
+                            false
+                        }
+                    },
+                    onOpenNewDetails = { title ->
+                        openNewEvent(baseDate = selectedDate, initialTitle = title)
+                    },
+                )
             }
         }
 
