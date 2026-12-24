@@ -1,0 +1,93 @@
+# AGENTS.md
+
+## 项目定位
+
+MyCanlendar 是一个只给作者本人使用的本地优先 Android 日历应用。核心体验是：
+打开就看到今天的安排，用极简表单快速记一条日程。
+
+完整需求、取舍以及第一版边界见 [docs/decisions-mycanlendar.md](docs/decisions-mycanlendar.md)。
+改功能前先读它；`README.md` 面向使用者，本文件面向修改代码的代理和开发者。
+
+## 技术栈与范围
+
+- Kotlin 2.3、Jetpack Compose、Material 3、Room、ViewModel
+- Kizitonwose Calendar Compose 负责月历网格
+- AlarmManager + BroadcastReceiver + WorkManager 负责提醒
+- Android 16 专用：`minSdk = 36`，`targetSdk = 36`，JDK 17
+- 第一版不接入网络、系统日历、云同步、搜索、小组件、农历或节假日
+- 项目是 MIT；不要复制 GPL 等不兼容许可证的代码进仓库
+
+## 常用命令
+
+在项目根目录运行，始终使用 Gradle Wrapper：
+
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+```
+
+- SDK 路径在未提交的 `local.properties` 中配置；不要把该文件提交到 Git。
+- 构建/测试结果要以实际命令输出为准；没有运行过的检查必须明确说“未验证”。
+- 调试 APK 在 `app/build/outputs/apk/debug/app-debug.apk`，不要提交构建产物。
+
+## 目录职责
+
+- `domain/`：纯 JVM 逻辑（草稿、重复规则、提醒计划），**不要引入 Android API**，以便 JVM 测试。
+- `data/`：Room entities、DAO、数据库和 `EventRepository`。所有写操作通过 Repository。
+- `reminders/`：AlarmManager、PendingIntent、通知、系统广播接收器和 WorkManager。
+- `ui/`：Compose 页面、ViewModel、主题、日期格式化。不要直接在 Composable 里写数据库。
+- `app/schemas/`：Room 导出的 JSON schema，数据库变更时随之更新并提交。
+
+## 日历与数据的不变规则
+
+- 定时日程存 UTC epoch millis；全天日程存 `epochDay`，`endDate` 是**包含**的。
+- 重复规则：每天、每周、每月、每年；只支持“永不结束”或“截止日期（包含）”。
+- 重复实例的定位键是 `eventId + occurrenceDateEpochDay`；例外表存被跳过的实例。
+- “仅此次”编辑：向例外表添加该实例，并新建一个 `recurrenceType = NONE`、`seriesId = 原系列 id` 的独立事件。
+- “整个系列”编辑：更新原事件和它的提醒；之前创建的独立覆盖实例保留。
+- “删除整个系列”：删除原事件及所有 `seriesId` 指向它的覆盖事件；不要留下孤儿。
+- 每月不存在的日期（如 2 月 31 日）跳过，不做月末钳制；2 月 29 日只在闰年出现。
+- `RecurrenceEngine` 与 `ReminderPlanBuilder` 是核心纯函数；改重复或提醒逻辑必须补单元测试。
+- 定时提醒：相对开始时间提前分钟数；全天提醒：相对开始日期的天数 + 当天分钟数（默认 540 = 09:00）。
+- 提醒计划：默认未来 90 天、最多 250 个 alarm、按触发时间排序；WorkManager 每天刷新，系统广播和 App 恢复时重排。
+- Room 数据库升级必须增加版本、写 migration，并保留/更新 schema；禁止用破坏性重建替代迁移。
+
+## UI 行为约定
+
+- 首页是“今天”：日期、今日安排、“记一条日程”FAB。
+- “日历”页是第二页：周一开始，点击日期查看当天；滑到其他月时自动选择该月同号日期（不存在则月末）。
+- 新建默认：开始时间为下一个整点，持续 1 小时；只有标题必填。跨午夜时开始日期顺延到明天。
+- 新建定时日程默认带一个提前 15 分钟提醒；新建全天日程默认当天 09:00。
+- 所有重复日程点击先弹出“仅此次 / 整个系列”选择；单次日程直接进编辑。
+- 用户可见文字放在 `res/values/strings.xml`；不要在 Composable 中硬编码新的界面文案。
+- 主题跟随系统深浅色，支持 Android 12+ 动态取色；继续使用 Material 3。
+
+## 权限与隐私
+
+- 只声明需要的权限：通知、精确提醒、开机广播。
+- 通知权限和“闹钟和提醒”权限由首页提示卡片引导；不要把权限拒绝当成崩溃处理。
+- 本地数据保存在 Room 的 `mycanlendar.db`；系统自动备份只包含数据库。
+- 不添加网络权限、统计、广告或远程同步，除非用户明确同意。
+- 不提交 Token、签名文件、`keystore.properties`、`local.properties`、日志或 APK。
+
+## 完成标准与工作方式
+
+- 修改前先读相关代码和决策记录；保持改动聚焦，不顺手重构无关模块。
+- 完成后至少运行受影响的单元测试；提交前运行 `testDebugUnitTest` 和 `lintDebug`，必要时运行 `assembleDebug`。
+- 新逻辑优先提取成 `domain/` 的纯函数并写 JVM 测试；不要为让测试通过而削弱断言。
+- 涉及数据库、通知、权限或重复日程的改动要在模拟器/真机上手动走关键流程；未验证就明确说明。
+- 不声称做过没做过的验证；最终汇报写清修改、命令结果、已知限制和后续步骤。
+- Git：`main` 保持可构建；提交信息用 Conventional Commits；不强制推送、不改写已共享历史。
+- 改动后同步更新文档：
+  - 构建/命令/环境 → 本文件与 README
+  - 数据模型或重复/提醒规则 → 本文件、迁移、测试、schema
+  - 用户可见功能 → README，并视需要更新决策记录
+  - 新限制或已知问题 → README 或本文件
+
+## 当前验证状态
+
+- JVM 单元测试覆盖重复日期、例外、全天范围、夏令时、提醒计划和草稿验证。
+- `lintDebug` 已通过；详细警告可在 `app/build/reports/lint-results-debug.html` 查阅。
+- 2026-12-24 已在 Android 16（API 36）Pixel 7 模拟器上验证：快速新建、月历滑动、回到今天、重复日程的仅此次/整个系列、全天多日、多个提醒、自定义提醒、权限引导、定时通知、强停持久化和重启后提醒恢复。
+- 尚未在物理手机验证；系统自动备份恢复与 WorkManager 24 小时周期实际触发也尚未演练。详细结果见决策记录。

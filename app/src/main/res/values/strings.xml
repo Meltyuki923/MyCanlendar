@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyCanlendar</string>
+
+    <string name="nav_today">今天</string>
+    <string name="nav_calendar">日历</string>
+    <string name="today_empty_title">今天还没有安排</string>
+    <string name="today_empty_message">点下面的按钮，快速记一条</string>
+    <string name="day_empty_title">这一天还没有安排</string>
+    <string name="day_empty_message">点＋记一条日程</string>
+    <string name="add_event">记一条日程</string>
+    <string name="today_label">今天</string>
+    <string name="back_to_today">回到今天</string>
+    <string name="events_count">%1$d 条安排</string>
+
+    <string name="all_day">全天</string>
+    <string name="all_day_until">全天 · 至 %1$s</string>
+    <string name="recurrence_tag_daily">每天</string>
+    <string name="recurrence_tag_weekly">每周</string>
+    <string name="recurrence_tag_monthly">每月</string>
+    <string name="recurrence_tag_yearly">每年</string>
+
+    <string name="editor_new">新建日程</string>
+    <string name="editor_edit">编辑日程</string>
+    <string name="editor_edit_series">编辑重复系列</string>
+    <string name="editor_edit_occurrence">编辑此次日程</string>
+    <string name="label_title">标题</string>
+    <string name="placeholder_title">例如：和朋友吃饭</string>
+    <string name="label_all_day">全天</string>
+    <string name="label_start_date">开始日期</string>
+    <string name="label_end_date">结束日期</string>
+    <string name="label_start_time">开始时间</string>
+    <string name="label_end_time">结束时间</string>
+    <string name="time_picker_title">选择时间</string>
+    <string name="label_repeat">重复</string>
+    <string name="label_repeat_end">结束重复</string>
+    <string name="repeat_none">不重复</string>
+    <string name="repeat_daily">每天</string>
+    <string name="repeat_weekly">每周</string>
+    <string name="repeat_monthly">每月</string>
+    <string name="repeat_yearly">每年</string>
+    <string name="repeat_never_ends">永不结束</string>
+    <string name="repeat_until">指定日期结束</string>
+    <string name="label_repeat_until_date">重复截止日期</string>
+    <string name="label_reminders">提醒</string>
+    <string name="no_reminders">不提醒</string>
+    <string name="add_reminder">添加提醒</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="delete">删除</string>
+    <string name="ok">确定</string>
+
+    <string name="delete_occurrence_confirm_title">删除此次日程？</string>
+    <string name="delete_occurrence_confirm_message">只会删除这一次的日程，其他重复日期不受影响。</string>
+    <string name="delete_series_confirm_title">删除整个重复系列？</string>
+    <string name="delete_series_confirm_message">所有重复日期以及之前单独修改过的日程都会被删除，无法撤销。</string>
+    <string name="delete_event_confirm_title">删除这条日程？</string>
+    <string name="delete_event_confirm_message">删除后无法撤销。</string>
+    <string name="confirm_delete">确认删除</string>
+
+    <string name="scope_dialog_title">这是重复日程</string>
+    <string name="scope_dialog_message">请选择要编辑或删除的范围。</string>
+    <string name="scope_this">仅此次</string>
+    <string name="scope_series">整个系列</string>
+
+    <string name="reminder_picker_timed_title">选择提醒时间</string>
+    <string name="reminder_picker_all_day_title">选择全天提醒</string>
+    <string name="reminder_on_time">准时</string>
+    <string name="reminder_minutes_before">提前 %1$d 分钟</string>
+    <string name="reminder_one_hour_before">提前 1 小时</string>
+    <string name="reminder_same_day">当天 09:00</string>
+    <string name="reminder_days_before_at">提前 %1$d 天 %2$s</string>
+    <string name="reminder_custom">自定义…</string>
+    <string name="reminder_custom_title">提前多少分钟？</string>
+    <string name="reminder_custom_hint">分钟数（1–10080）</string>
+    <string name="reminder_custom_invalid">请输入 1–10080 之间的分钟数</string>
+    <string name="reminder_duplicate">已经添加过这个提醒</string>
+    <string name="remove_reminder">移除提醒</string>
+
+    <string name="error_title_required">请填写标题</string>
+    <string name="error_end_before_start">结束时间必须晚于开始时间</string>
+    <string name="error_end_date_before_start">结束日期不能早于开始日期</string>
+    <string name="error_repeat_until_before_start">重复截止日期不能早于开始日期</string>
+    <string name="error_invalid_reminder">提醒设置无效，请重新添加</string>
+    <string name="error_save_failed">保存失败，请重试</string>
+    <string name="error_delete_failed">删除失败，请重试</string>
+    <string name="saved">已保存</string>
+    <string name="deleted">已删除</string>
+
+    <string name="permission_title">让提醒按时到达</string>
+    <string name="permission_notifications">需要允许通知，才能在提醒时间收到消息。</string>
+    <string name="permission_exact_alarm">需要允许“闹钟和提醒”，才能尽量准点送达。</string>
+    <string name="permission_enable_notifications">允许通知</string>
+    <string name="permission_enable_alarms">去开启</string>
+    <string name="permission_open_settings_failed">无法打开系统设置，请手动在系统设置中开启。</string>
+
+    <string name="notification_channel_name">日程提醒</string>
+    <string name="notification_channel_description">日程开始前的提醒通知</string>
+    <string name="notification_timed_text">日程提醒</string>
+    <string name="notification_all_day_text">全天日程提醒</string>
+</resources>
